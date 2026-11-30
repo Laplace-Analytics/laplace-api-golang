@@ -258,3 +258,32 @@ func TestGetWebSocketUrlDecodesExpiresAt(t *testing.T) {
 		t.Errorf("ExpiresAt = %v, want %v", resp.ExpiresAt, want)
 	}
 }
+
+func TestGetTRNewsHighlightsDecodesTrFields(t *testing.T) {
+	c := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/news/highlights" {
+			t.Errorf("request path = %s, want /api/v1/news/highlights", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("region"); got != "tr" {
+			t.Errorf("region = %q, want tr", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"recordCount":1,"items":[{"id":"h1","createdAt":"2026-11-30T08:00:00Z","borsaIstanbul":["b"],"companyNews":["c"],"economyAndMonetaryPolicy":["e"],"fxGoldAndCommodities":["f"],"techAndAi":["t"],"other":["o"]}]}`))
+	})
+
+	resp, err := c.GetTRNewsHighlights(context.Background(), GetTRNewsHighlightsParams{Locale: LocaleTr})
+	if err != nil {
+		t.Fatalf("GetTRNewsHighlights: %v", err)
+	}
+	if resp.RecordCount != 1 || len(resp.Items) != 1 {
+		t.Fatalf("resp = %+v", resp)
+	}
+	item := resp.Items[0]
+	got := [][]string{item.BorsaIstanbul, item.CompanyNews, item.EconomyAndMonetaryPolicy, item.FXGoldAndCommodities, item.TechAndAI, item.Other}
+	want := []string{"b", "c", "e", "f", "t", "o"}
+	for i, g := range got {
+		if len(g) != 1 || g[0] != want[i] {
+			t.Errorf("field %d = %v, want [%s]", i, g, want[i])
+		}
+	}
+}
