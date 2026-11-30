@@ -100,9 +100,9 @@ const (
 	NewsLaneFastMovers  NewsLane = "fast_movers"
 )
 
-// NewsHighlight is a single dated highlights record, with the top news items bucketed by sector
-// group. It is one item of the paginated News Highlights response.
-type NewsHighlight struct {
+// USNewsHighlight is a single dated US highlights record, with the top news items bucketed by sector
+// group. It is one item of the paginated News Highlights response for RegionUs.
+type USNewsHighlight struct {
 	ID                      string    `json:"id"`
 	CreatedAt               time.Time `json:"createdAt"`
 	Consumer                []string  `json:"consumer"`
@@ -112,6 +112,22 @@ type NewsHighlight struct {
 	IndustrialsAndMaterials []string  `json:"industrialsAndMaterials"`
 	Tech                    []string  `json:"tech"`
 	Other                   []string  `json:"other"`
+}
+
+// Deprecated: use USNewsHighlight.
+type NewsHighlight = USNewsHighlight
+
+// TRNewsHighlight is a single dated Turkish market highlights record, with the top news items bucketed
+// by topic. It is one item of the paginated News Highlights response for RegionTr.
+type TRNewsHighlight struct {
+	ID                       string    `json:"id"`
+	CreatedAt                time.Time `json:"createdAt"`
+	BorsaIstanbul            []string  `json:"borsaIstanbul"`
+	CompanyNews              []string  `json:"companyNews"`
+	EconomyAndMonetaryPolicy []string  `json:"economyAndMonetaryPolicy"`
+	FXGoldAndCommodities     []string  `json:"fxGoldAndCommodities"`
+	TechAndAI                []string  `json:"techAndAi"`
+	Other                    []string  `json:"other"`
 }
 
 type NewsPublisher struct {
@@ -346,9 +362,10 @@ func (c *Client) GetNewsApiSourceNames(ctx context.Context, params GetNewsApiSou
 	return resp, nil
 }
 
-// GetNewsHighlightsParams holds the parameters for the news highlights endpoint. Region (which must
-// be RegionUs) and Locale are required. From/To (YYYY-MM-DD) narrow the result to highlights created
-// in that window; Skip/Top page the result, where Top is the page size (1-20).
+// GetNewsHighlightsParams holds the parameters for the US news highlights endpoint. Region (which must
+// be RegionUs; use GetTRNewsHighlights for Turkish market highlights) and Locale are required. From/To
+// (YYYY-MM-DD) narrow the result to highlights created in that window; Skip/Top page the result,
+// where Top is the page size (1-20).
 type GetNewsHighlightsParams struct {
 	Region Region
 	Locale Locale
@@ -358,8 +375,38 @@ type GetNewsHighlightsParams struct {
 	Top    *int
 }
 
+// GetTRNewsHighlightsParams holds the parameters for the Turkish market news highlights endpoint.
+// Locale is required. From/To (YYYY-MM-DD) narrow the result to highlights created in that window;
+// Skip/Top page the result, where Top is the page size (1-20).
+type GetTRNewsHighlightsParams struct {
+	Locale Locale
+	From   string
+	To     string
+	Skip   *int
+	Top    *int
+}
+
 // GetNewsHighlights retrieves paginated, sector-categorized US news highlights, newest first.
-func (c *Client) GetNewsHighlights(ctx context.Context, params GetNewsHighlightsParams) (*PaginatedResponse[NewsHighlight], error) {
+func (c *Client) GetNewsHighlights(ctx context.Context, params GetNewsHighlightsParams) (*PaginatedResponse[USNewsHighlight], error) {
+	if params.Region == RegionTr {
+		return nil, fmt.Errorf("GetNewsHighlights serves RegionUs, use GetTRNewsHighlights for RegionTr")
+	}
+	return getNewsHighlights[USNewsHighlight](ctx, c, params)
+}
+
+// GetTRNewsHighlights retrieves paginated, topic-categorized Turkish market news highlights, newest first.
+func (c *Client) GetTRNewsHighlights(ctx context.Context, params GetTRNewsHighlightsParams) (*PaginatedResponse[TRNewsHighlight], error) {
+	return getNewsHighlights[TRNewsHighlight](ctx, c, GetNewsHighlightsParams{
+		Region: RegionTr,
+		Locale: params.Locale,
+		From:   params.From,
+		To:     params.To,
+		Skip:   params.Skip,
+		Top:    params.Top,
+	})
+}
+
+func getNewsHighlights[T any](ctx context.Context, c *Client, params GetNewsHighlightsParams) (*PaginatedResponse[T], error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/news/highlights", c.baseUrl), nil)
 	if err != nil {
 		return nil, err
@@ -382,7 +429,7 @@ func (c *Client) GetNewsHighlights(ctx context.Context, params GetNewsHighlights
 	}
 	req.URL.RawQuery = q.Encode()
 
-	resp, err := sendRequest[PaginatedResponse[NewsHighlight]](ctx, c, req)
+	resp, err := sendRequest[PaginatedResponse[T]](ctx, c, req)
 	if err != nil {
 		return nil, err
 	}

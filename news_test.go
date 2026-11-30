@@ -43,6 +43,29 @@ func (s *NewsTestSuite) TestGetNewsHighlights() {
 	s.Require().NotNil(highlight.Other)
 }
 
+func (s *NewsTestSuite) TestGetTRNewsHighlights() {
+	client := newTestClient(s.Config)
+
+	ctx := context.Background()
+
+	resp, err := client.GetTRNewsHighlights(ctx, GetTRNewsHighlightsParams{
+		Locale: LocaleTr,
+	})
+	s.Require().NoError(err)
+	s.Require().NotNil(resp)
+	s.Require().Greater(len(resp.Items), 0)
+
+	highlight := resp.Items[0]
+	s.Require().NotEmpty(highlight.ID)
+	s.Require().NotZero(highlight.CreatedAt)
+	s.Require().NotNil(highlight.BorsaIstanbul)
+	s.Require().NotNil(highlight.CompanyNews)
+	s.Require().NotNil(highlight.EconomyAndMonetaryPolicy)
+	s.Require().NotNil(highlight.FXGoldAndCommodities)
+	s.Require().NotNil(highlight.TechAndAI)
+	s.Require().NotNil(highlight.Other)
+}
+
 func (s *NewsTestSuite) TestGetNewsCategories() {
 	client := newTestClient(s.Config)
 
