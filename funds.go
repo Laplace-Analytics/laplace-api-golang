@@ -26,9 +26,49 @@ const (
 type FundContentType string
 
 const (
-	FundContentTypeBistStock  FundContentType = "BIST_STOCK"
-	FundContentTypeOtherStock FundContentType = "OTHER_STOCK"
-	FundContentTypeUnknown    FundContentType = "UNKNOWN"
+	FundContentTypeBistStock         FundContentType = "BIST_STOCK"
+	FundContentTypeOtherStock        FundContentType = "OTHER_STOCK"
+	FundContentTypeTurkishEurobond   FundContentType = "TURKISH_EUROBOND"
+	FundContentTypeForeignEurobond   FundContentType = "FOREIGN_EUROBOND"
+	FundContentTypeLocalFund         FundContentType = "LOCAL_FUND"
+	FundContentTypeForeignFund       FundContentType = "FOREIGN_FUND"
+	FundContentTypeExchange          FundContentType = "EXCHANGE"
+	FundContentTypeCommodity         FundContentType = "COMMODITY"
+	FundContentTypeGovernmentBonds   FundContentType = "GOVERNMENT_BONDS"
+	FundContentTypeRepo              FundContentType = "REPO"
+	FundContentTypeReverseRepo       FundContentType = "REVERSE_REPO"
+	FundContentTypePrivateSectorDebt FundContentType = "PRIVATE_SECTOR_DEBT"
+	FundContentTypeViopCashGuarantee FundContentType = "VIOP_CASH_GUARANTEE"
+	FundContentTypeDeposit           FundContentType = "DEPOSIT"
+	FundContentTypeOther             FundContentType = "OTHER"
+	FundContentTypeUnknown           FundContentType = "UNKNOWN"
+)
+
+type FundStatus string
+
+const (
+	FundStatusActive        FundStatus = "ACTIVE"
+	FundStatusSuspended     FundStatus = "SUSPENDED"
+	FundStatusInLiquidation FundStatus = "IN_LIQUIDATION"
+	FundStatusLiquidated    FundStatus = "LIQUIDATED"
+	FundStatusMerged        FundStatus = "MERGED"
+	FundStatusUnknown       FundStatus = "UNKNOWN"
+)
+
+type FundHolderType string
+
+const (
+	FundHolderTypePortfolioManager FundHolderType = "PORTFOLIO_MANAGER"
+	FundHolderTypePensionCompany   FundHolderType = "PENSION_COMPANY"
+	FundHolderTypeUnknown          FundHolderType = "UNKNOWN"
+)
+
+type FundOwnershipBasis string
+
+const (
+	FundOwnershipBasisUnknown   FundOwnershipBasis = "UNKNOWN"
+	FundOwnershipBasisCapital   FundOwnershipBasis = "CAPITAL"
+	FundOwnershipBasisFreeFloat FundOwnershipBasis = "FREE_FLOAT"
 )
 
 type FundAssetCategory string
@@ -65,28 +105,39 @@ const (
 	HistoricalFundPricePeriodFiveYear   HistoricalFundPricePeriod = "5Y"
 )
 
+type FundStatusInfo struct {
+	Active              bool        `json:"active"`
+	Status              *FundStatus `json:"status,omitempty"`
+	StatusEffectiveDate *time.Time  `json:"statusEffectiveDate,omitempty"`
+	StatusSource        *string     `json:"statusSource,omitempty"`
+}
+
 type Fund struct {
-	AssetType     AssetType `json:"assetType"`
-	Name          string    `json:"name"`
-	Symbol        string    `json:"symbol"`
-	Active        bool      `json:"active"`
-	ManagementFee float64   `json:"managementFee"`
-	RiskLevel     int       `json:"riskLevel"`
-	FundType      FundType  `json:"fundType"`
-	OwnerSymbol   string    `json:"ownerSymbol"`
+	AssetType           AssetType   `json:"assetType"`
+	Name                string      `json:"name"`
+	Symbol              string      `json:"symbol"`
+	Active              bool        `json:"active"`
+	Status              *FundStatus `json:"status,omitempty"`
+	StatusEffectiveDate *time.Time  `json:"statusEffectiveDate,omitempty"`
+	StatusSource        *string     `json:"statusSource,omitempty"`
+	ManagementFee       float64     `json:"managementFee"`
+	RiskLevel           int         `json:"riskLevel"`
+	FundType            FundType    `json:"fundType"`
+	OwnerSymbol         string      `json:"ownerSymbol"`
 }
 
 type FundStats struct {
-	YearBeta         float64 `json:"yearBeta"`
-	YearStdev        float64 `json:"yearStdev"`
-	YtdReturn        float64 `json:"ytdReturn"`
-	YearMomentum     float64 `json:"yearMomentum"`
-	YearlyReturn     float64 `json:"yearlyReturn"`
-	MonthlyReturn    float64 `json:"monthlyReturn"`
-	FiveYearReturn   float64 `json:"fiveYearReturn"`
-	SixMonthReturn   float64 `json:"sixMonthReturn"`
-	ThreeYearReturn  float64 `json:"threeYearReturn"`
-	ThreeMonthReturn float64 `json:"threeMonthReturn"`
+	YearBeta         float64         `json:"yearBeta"`
+	YearStdev        float64         `json:"yearStdev"`
+	YtdReturn        float64         `json:"ytdReturn"`
+	YearMomentum     float64         `json:"yearMomentum"`
+	YearlyReturn     float64         `json:"yearlyReturn"`
+	MonthlyReturn    float64         `json:"monthlyReturn"`
+	FiveYearReturn   float64         `json:"fiveYearReturn"`
+	SixMonthReturn   float64         `json:"sixMonthReturn"`
+	ThreeYearReturn  float64         `json:"threeYearReturn"`
+	ThreeMonthReturn float64         `json:"threeMonthReturn"`
+	FundStatus       *FundStatusInfo `json:"fundStatus,omitempty"`
 }
 
 type FundAsset struct {
@@ -94,10 +145,28 @@ type FundAsset struct {
 	Symbol             string          `json:"symbol"`
 	WholePercentage    float64         `json:"wholePercentage"`
 	CategoryPercentage float64         `json:"categoryPercentage"`
+	Quantity           *float64        `json:"quantity"`
+	MarketValue        *float64        `json:"marketValue"`
+}
+
+type FundOtherHolding struct {
+	Type            FundContentType `json:"type"`
+	Code            string          `json:"code"`
+	Name            string          `json:"name,omitempty"`
+	WholePercentage *float64        `json:"wholePercentage"`
+	Quantity        *float64        `json:"quantity"`
+	MarketValue     *float64        `json:"marketValue"`
 }
 
 type FundDistribution struct {
-	Categories []FundDistributionCategory `json:"categories"`
+	Date                  time.Time                  `json:"date"`
+	PublishedDate         *time.Time                 `json:"publishedDate,omitempty"`
+	CategoryAsOfDate      time.Time                  `json:"categoryAsOfDate"`
+	HoldingsPublishedDate *time.Time                 `json:"holdingsPublishedDate,omitempty"`
+	PeriodEndDate         *time.Time                 `json:"periodEndDate,omitempty"`
+	Categories            []FundDistributionCategory `json:"categories"`
+	OtherHoldings         []FundOtherHolding         `json:"otherHoldings,omitempty"`
+	FundStatus            *FundStatusInfo            `json:"fundStatus,omitempty"`
 }
 
 type FundDistributionCategory struct {
@@ -114,8 +183,49 @@ type FundHistoricalPrice struct {
 	InvestorCount int       `json:"investorCount"`
 }
 
+type FundPrices struct {
+	FundStatus *FundStatusInfo       `json:"fundStatus,omitempty"`
+	Prices     []FundHistoricalPrice `json:"prices"`
+}
+
+type FundMajorHolderPosition struct {
+	Symbol                 string             `json:"symbol"`
+	IssuerName             string             `json:"issuerName"`
+	OwnershipRatio         *float64           `json:"ownershipRatio"`
+	PreviousOwnershipRatio *float64           `json:"previousOwnershipRatio"`
+	OwnershipBasis         FundOwnershipBasis `json:"ownershipBasis"`
+	TransactionDate        *time.Time         `json:"transactionDate"`
+}
+
+type FundMajorHolderDisclosure struct {
+	FundSymbols     []string                  `json:"fundSymbols"`
+	HolderName      string                    `json:"holderName"`
+	HolderType      FundHolderType            `json:"holderType"`
+	PublishedDate   time.Time                 `json:"publishedDate"`
+	DisclosureIndex int                       `json:"disclosureIndex"`
+	KapUrl          string                    `json:"kapUrl"`
+	Subject         string                    `json:"subject"`
+	Positions       []FundMajorHolderPosition `json:"positions"`
+}
+
+type GetFundMajorHoldersParams struct {
+	Region      Region
+	Symbol      string
+	StockSymbol string
+	Page        *int
+	PageSize    *int
+}
+
 // GetFunds retrieves a paginated list of investment funds for the specified region with basic fund information.
 func (c *Client) GetFunds(ctx context.Context, region Region, page int, pageSize int) ([]Fund, error) {
+	return c.getFunds(ctx, region, "", page, pageSize)
+}
+
+func (c *Client) GetFundsByStatus(ctx context.Context, region Region, status FundStatus, page int, pageSize int) ([]Fund, error) {
+	return c.getFunds(ctx, region, status, page, pageSize)
+}
+
+func (c *Client) getFunds(ctx context.Context, region Region, status FundStatus, page int, pageSize int) ([]Fund, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund", c.baseUrl), nil)
 	if err != nil {
 		return nil, err
@@ -125,6 +235,9 @@ func (c *Client) GetFunds(ctx context.Context, region Region, page int, pageSize
 	q.Add("region", string(region))
 	q.Add("page", strconv.Itoa(page))
 	q.Add("pageSize", strconv.Itoa(pageSize))
+	if status != "" {
+		q.Add("status", string(status))
+	}
 	req.URL.RawQuery = q.Encode()
 
 	resp, err := sendRequest[[]Fund](ctx, c, req)
@@ -157,6 +270,14 @@ func (c *Client) GetFundStats(ctx context.Context, symbol string, region Region)
 
 // GetFundDistribution retrieves detailed asset allocation and distribution information for a specific fund.
 func (c *Client) GetFundDistribution(ctx context.Context, symbol string, region Region) (*FundDistribution, error) {
+	return c.getFundDistribution(ctx, symbol, region, nil)
+}
+
+func (c *Client) GetFundDistributionByDate(ctx context.Context, symbol string, region Region, date time.Time) (*FundDistribution, error) {
+	return c.getFundDistribution(ctx, symbol, region, &date)
+}
+
+func (c *Client) getFundDistribution(ctx context.Context, symbol string, region Region, date *time.Time) (*FundDistribution, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund/distribution", c.baseUrl), nil)
 	if err != nil {
 		return nil, err
@@ -165,6 +286,9 @@ func (c *Client) GetFundDistribution(ctx context.Context, symbol string, region 
 	q := req.URL.Query()
 	q.Add("symbol", symbol)
 	q.Add("region", string(region))
+	if date != nil {
+		q.Add("date", date.Format(time.DateOnly))
+	}
 	req.URL.RawQuery = q.Encode()
 
 	resp, err := sendRequest[FundDistribution](ctx, c, req)
@@ -194,4 +318,63 @@ func (c *Client) GetHistoricalFundPrices(ctx context.Context, symbol string, reg
 	}
 
 	return resp, nil
+}
+
+func (c *Client) GetFundDistributionHistory(ctx context.Context, symbol string, region Region) ([]FundDistribution, error) {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund/distribution/history", c.baseUrl), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	q := req.URL.Query()
+	q.Add("symbol", symbol)
+	q.Add("region", string(region))
+	req.URL.RawQuery = q.Encode()
+
+	return sendRequest[[]FundDistribution](ctx, c, req)
+}
+
+func (c *Client) GetFundMajorHolders(ctx context.Context, params GetFundMajorHoldersParams) ([]FundMajorHolderDisclosure, error) {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund/major-holders", c.baseUrl), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	q := req.URL.Query()
+	q.Add("region", string(params.Region))
+	if params.Symbol != "" {
+		q.Add("symbol", params.Symbol)
+	}
+	if params.StockSymbol != "" {
+		q.Add("stockSymbol", params.StockSymbol)
+	}
+	if params.Page != nil {
+		q.Add("page", strconv.Itoa(*params.Page))
+	}
+	if params.PageSize != nil {
+		q.Add("pageSize", strconv.Itoa(*params.PageSize))
+	}
+	req.URL.RawQuery = q.Encode()
+
+	return sendRequest[[]FundMajorHolderDisclosure](ctx, c, req)
+}
+
+func (c *Client) GetHistoricalFundPricesV2(ctx context.Context, symbol string, region Region, period HistoricalFundPricePeriod) (*FundPrices, error) {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v2/fund/price", c.baseUrl), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	q := req.URL.Query()
+	q.Add("symbol", symbol)
+	q.Add("region", string(region))
+	q.Add("period", string(period))
+	req.URL.RawQuery = q.Encode()
+
+	resp, err := sendRequest[FundPrices](ctx, c, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &resp, nil
 }
