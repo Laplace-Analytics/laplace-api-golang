@@ -221,6 +221,7 @@ func (c *Client) GetFunds(ctx context.Context, region Region, page int, pageSize
 	return c.getFunds(ctx, region, "", page, pageSize)
 }
 
+// GetFundsByStatus retrieves a paginated list of investment funds that have the given lifecycle status. GetFunds lists every fund, closed ones included.
 func (c *Client) GetFundsByStatus(ctx context.Context, region Region, status FundStatus, page int, pageSize int) ([]Fund, error) {
 	return c.getFunds(ctx, region, status, page, pageSize)
 }
@@ -273,6 +274,8 @@ func (c *Client) GetFundDistribution(ctx context.Context, symbol string, region 
 	return c.getFundDistribution(ctx, symbol, region, nil)
 }
 
+// GetFundDistributionByDate retrieves the distribution of the fund's KAP portfolio report published on the given day (only the date part is sent).
+// It returns a *LaplaceHTTPError with HTTPStatus 404 when no report was published that day.
 func (c *Client) GetFundDistributionByDate(ctx context.Context, symbol string, region Region, date time.Time) (*FundDistribution, error) {
 	return c.getFundDistribution(ctx, symbol, region, &date)
 }
@@ -320,6 +323,7 @@ func (c *Client) GetHistoricalFundPrices(ctx context.Context, symbol string, reg
 	return resp, nil
 }
 
+// GetFundDistributionHistory retrieves every stored KAP portfolio distribution report of a fund, newest first. Items carry no FundStatus.
 func (c *Client) GetFundDistributionHistory(ctx context.Context, symbol string, region Region) ([]FundDistribution, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund/distribution/history", c.baseUrl), nil)
 	if err != nil {
@@ -334,6 +338,8 @@ func (c *Client) GetFundDistributionHistory(ctx context.Context, symbol string, 
 	return sendRequest[[]FundDistribution](ctx, c, req)
 }
 
+// GetFundMajorHolders retrieves KAP disclosures in which a fund founder reports the combined stake its funds hold in a Borsa Istanbul company, newest first.
+// Symbol (fund) and StockSymbol (stock) filter the disclosures; empty filters, nil Page and nil PageSize are not sent.
 func (c *Client) GetFundMajorHolders(ctx context.Context, params GetFundMajorHoldersParams) ([]FundMajorHolderDisclosure, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/fund/major-holders", c.baseUrl), nil)
 	if err != nil {
@@ -359,6 +365,7 @@ func (c *Client) GetFundMajorHolders(ctx context.Context, params GetFundMajorHol
 	return sendRequest[[]FundMajorHolderDisclosure](ctx, c, req)
 }
 
+// GetHistoricalFundPricesV2 retrieves the same prices as GetHistoricalFundPrices together with the fund's FundStatus, which is nil when the status cannot be retrieved.
 func (c *Client) GetHistoricalFundPricesV2(ctx context.Context, symbol string, region Region, period HistoricalFundPricePeriod) (*FundPrices, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v2/fund/price", c.baseUrl), nil)
 	if err != nil {
