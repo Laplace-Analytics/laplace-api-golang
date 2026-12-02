@@ -152,6 +152,12 @@ distribution, err := client.GetFundDistribution(ctx, "fund-symbol", laplace.Regi
 
 // Get historical fund prices
 prices, err := client.GetHistoricalFundPrices(ctx, "fund-symbol", laplace.RegionTr, laplace.HistoricalFundPricePeriodOneYear)
+
+liquidating, err := client.GetFundsByStatus(ctx, laplace.RegionTr, laplace.FundStatusInLiquidation, 1, 10)
+report, err := client.GetFundDistributionByDate(ctx, "fund-symbol", laplace.RegionTr, time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC))
+reports, err := client.GetFundDistributionHistory(ctx, "fund-symbol", laplace.RegionTr)
+holders, err := client.GetFundMajorHolders(ctx, laplace.GetFundMajorHoldersParams{Region: laplace.RegionTr, Symbol: "fund-symbol"})
+pricesWithStatus, err := client.GetHistoricalFundPricesV2(ctx, "fund-symbol", laplace.RegionTr, laplace.HistoricalFundPricePeriodOneYear)
 ```
 
 ### Financial Data Client
