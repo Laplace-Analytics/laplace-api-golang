@@ -57,6 +57,7 @@ type StockHistoricalRatios struct {
 	ThreeYearGrowth  float64                     `json:"threeYearGrowth"`
 	YearGrowth       float64                     `json:"yearGrowth"`
 	FinalSectorValue float64                     `json:"finalSectorValue"`
+	HasSector        *bool                       `json:"hasSector,omitempty"`
 	Slug             string                      `json:"slug"`
 	Currency         string                      `json:"currency"`
 	Format           string                      `json:"format"`
