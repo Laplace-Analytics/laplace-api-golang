@@ -113,3 +113,17 @@ func (s *FinancialRatiosTestSuite) TestGetHistoricalFinancialSheets() {
 	s.Require().NotZero(item.SheetLineItemId)
 	s.Require().GreaterOrEqual(item.Indent, 0)
 }
+
+func TestGetHistoricalRatiosDecodesHasSector(t *testing.T) {
+	c := newMockClient(t, jsonHandler(`[{"slug":"pe-ratio","finalValue":10,"finalSectorValue":10,"hasSector":false,"items":[]},{"slug":"pe-ratio","finalValue":10,"finalSectorValue":11,"items":[]}]`))
+	ratios, err := c.GetHistoricalRatios(context.Background(), "TUPRS", []HistoricalRatiosKey{HistoricalRatiosKeyPERatio}, RegionTr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ratios[0].HasSector == nil || *ratios[0].HasSector {
+		t.Errorf("HasSector = %v, want false", ratios[0].HasSector)
+	}
+	if ratios[1].HasSector != nil {
+		t.Errorf("HasSector = %v, want nil", *ratios[1].HasSector)
+	}
+}
