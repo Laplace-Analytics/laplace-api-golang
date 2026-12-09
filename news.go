@@ -131,7 +131,12 @@ type TRNewsHighlight struct {
 }
 
 type NewsPublisher struct {
-	Name    string  `json:"name"`
+	// ID is the stable publisher key: the site URL for feed sources, the publisher name for
+	// NewsFilter publishers. Set on v2 and stream items.
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name"`
+	// URL is the publisher's website, empty when unknown. Set on v2 and stream items.
+	URL     string  `json:"url,omitempty"`
 	LogoUrl *string `json:"logoUrl"`
 }
 
@@ -205,7 +210,8 @@ type NewsV2 struct {
 	URL      string `json:"url"`
 	ImageUrl string `json:"imageUrl"`
 	// Deprecated: Timestamp is PublishedAt if known, else IngestedAt. Use PublishedAt.
-	Timestamp    time.Time     `json:"timestamp"`
+	Timestamp time.Time `json:"timestamp"`
+	// PublisherUrl is the publisher's website, empty when unknown.
 	PublisherUrl string        `json:"publisherUrl"`
 	Publisher    NewsPublisher `json:"publisher"`
 	// QualityScore is 0–10; 0 means not scored yet.
@@ -289,17 +295,19 @@ func (c *Client) GetNewsEventTypes(ctx context.Context, locale Locale) ([]NewsEv
 // NewsLaneInfo is a selectable news lane as returned by the News Lanes endpoint. The ID value is
 // the exact value accepted by the `lane` filter of the News, News V2, and Live News Stream endpoints.
 type NewsLaneInfo struct {
-	ID    NewsLane `json:"id"`
-	Label string   `json:"label"`
+	ID   NewsLane `json:"id"`
+	Name string   `json:"name"`
 }
 
 // GetNewsLanesParams holds the optional parameters for the news lanes endpoint.
 type GetNewsLanesParams struct {
 	// Region, when set (RegionTr or RegionUs), restricts the result to lanes valid for that region.
 	Region Region
+	// Locale sets the language of lane names; empty uses the API default (en).
+	Locale Locale
 }
 
-// GetNewsLanes returns the fixed list of news lanes (id + label) suitable for building a lane
+// GetNewsLanes returns the fixed list of news lanes suitable for building a lane
 // filter UI. The returned IDs feed the `lane` parameter of the News and Live News Stream endpoints.
 func (c *Client) GetNewsLanes(ctx context.Context, params GetNewsLanesParams) ([]NewsLaneInfo, error) {
 	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v1/news/lanes", c.baseUrl), nil)
@@ -307,11 +315,14 @@ func (c *Client) GetNewsLanes(ctx context.Context, params GetNewsLanesParams) ([
 		return nil, err
 	}
 
+	q := req.URL.Query()
 	if params.Region != "" {
-		q := req.URL.Query()
 		q.Add("region", string(params.Region))
-		req.URL.RawQuery = q.Encode()
 	}
+	if params.Locale != "" {
+		q.Add("locale", string(params.Locale))
+	}
+	req.URL.RawQuery = q.Encode()
 
 	resp, err := sendRequest[[]NewsLaneInfo](ctx, c, req)
 	if err != nil {
@@ -446,13 +457,15 @@ type GetNewsParams struct {
 	Size             *int
 	OrderBy          NewsOrderBy
 	OrderByDirection SortDirection
-	Symbols          string
-	CategoryIds      string
-	SectorIds        string
-	IndustryIds      string
-	ApiSource        string
-	QualityScoreMin  *int
-	QualityScoreMax  *int
+	// Unknown Symbols return an API error naming them.
+	Symbols     string
+	CategoryIds string
+	SectorIds   string
+	IndustryIds string
+	// Unknown ApiSource values return an API error naming them.
+	ApiSource       string
+	QualityScoreMin *int
+	QualityScoreMax *int
 	// Deprecated: on v2 use GetNewsV2Params.PublishedFrom.
 	TimestampFrom string
 	// Deprecated: on v2 use GetNewsV2Params.PublishedTo.
@@ -557,7 +570,8 @@ type GetNewsV2Params struct {
 	GetNewsParams
 
 	// TickerRelevance keeps news where a ticker (one of Symbols, if given) has one of these
-	// relevances.
+	// relevances. Tickers not classified yet match only on items from sources that ship their own
+	// tickers, such as NewsFilter.
 	TickerRelevance []NewsTickerRelevance
 	// ExcludeListArticles, when true, drops market wraps, "most traded" lists and top-gainer tables.
 	ExcludeListArticles *bool
@@ -566,8 +580,9 @@ type GetNewsV2Params struct {
 	ExcludeEventTypes []NewsEventType
 	// CollapseClusters, when true, returns each story once instead of once per outlet.
 	CollapseClusters *bool
-	// MaxPublisherShare (1–100, percent) limits how much of the result one publisher can take.
-	// The page's PublisherCap reports the share actually achieved.
+	// MaxPublisherShare (1–100, percent) limits how much of the result one publisher can take,
+	// page by page. Below 100, cursor paging works with any OrderByFields. The page's PublisherCap
+	// reports the share actually achieved.
 	MaxPublisherShare *int
 
 	// Dates take RFC3339 or YYYY-MM-DD (UTC).
@@ -576,11 +591,12 @@ type GetNewsV2Params struct {
 	PublishedTo string
 	// UpdatedSince filters on UpdatedAt and changes the default order to updatedAt ascending.
 	UpdatedSince string
-	// AsOf returns the result as it was at that time.
+	// AsOf returns the result as it was at that time. The earliest is 2026-11-12T11:04:00Z;
+	// earlier values return an API error.
 	AsOf string
 
 	// OrderByFields sorts by up to 3 fields. When set, it replaces OrderBy / OrderByDirection.
-	// Cursor paging only works with a single field.
+	// Cursor paging only works with a single field, unless MaxPublisherShare is set below 100.
 	OrderByFields []NewsOrder
 
 	// Cursor is the NextCursor of the previous page. It can't be combined with Page.

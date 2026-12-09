@@ -124,7 +124,7 @@ const newsItemAllFields = `{
 	"url": "https://www.ekonomim.com/a",
 	"imageUrl": "https://x/image.jpg",
 	"publisherUrl": "https://www.ekonomim.com",
-	"publisher": {"name": "Ekonomim", "logoUrl": null},
+	"publisher": {"id": "https://www.ekonomim.com", "name": "Ekonomim", "url": "https://www.ekonomim.com", "logoUrl": null},
 	"publishedAt": null,
 	"ingestedAt": "2026-11-12T10:24:13.106706Z",
 	"contentUpdatedAt": null,
@@ -174,6 +174,9 @@ func TestNewsV2ItemParsesAllNewFields(t *testing.T) {
 	if n.EventType == nil || n.EventType.Slug != NewsEventTypeOperationalData || n.EventType.Name != "Operasyonel Veriler" || n.EventType.Language != LocaleTr {
 		t.Errorf("eventType = %+v", n.EventType)
 	}
+	if n.Publisher.ID != "https://www.ekonomim.com" || n.Publisher.URL != "https://www.ekonomim.com" {
+		t.Errorf("publisher = %+v", n.Publisher)
+	}
 	tk := n.Tickers[0]
 	if tk.Region != RegionTr || tk.Relevance != NewsTickerRelevancePrimary || tk.Name != "Türk Hava Yolları" {
 		t.Errorf("ticker = %+v", tk)
@@ -190,6 +193,27 @@ func TestNewsV2ItemParsesOldShape(t *testing.T) {
 	}
 	if n.Tickers[0].Region != "" || n.Tickers[0].Relevance != "" {
 		t.Errorf("ticker = %+v", n.Tickers[0])
+	}
+}
+
+func TestGetNewsLanesSendsLocale(t *testing.T) {
+	c := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/news/lanes" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		if q := r.URL.Query(); q.Get("region") != "tr" || q.Get("locale") != "tr" {
+			t.Errorf("query = %s", r.URL.RawQuery)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"id": "bist", "name": "Borsa İstanbul / şirket haberleri"}]`))
+	})
+
+	lanes, err := c.GetNewsLanes(context.Background(), GetNewsLanesParams{Region: RegionTr, Locale: LocaleTr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lanes) != 1 || lanes[0] != (NewsLaneInfo{ID: NewsLaneBist, Name: "Borsa İstanbul / şirket haberleri"}) {
+		t.Errorf("lanes = %+v", lanes)
 	}
 }
 

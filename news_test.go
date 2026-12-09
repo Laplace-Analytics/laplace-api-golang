@@ -94,7 +94,7 @@ func (s *NewsTestSuite) TestGetNewsLanes() {
 
 	for _, lane := range resp {
 		s.Require().NotEmpty(lane.ID)
-		s.Require().NotEmpty(lane.Label)
+		s.Require().NotEmpty(lane.Name)
 	}
 }
 
