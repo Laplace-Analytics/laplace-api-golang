@@ -374,6 +374,10 @@ if err == nil && !latest.IsZero() {
 
 `NewsV2Page.RecordCount` is an `int`, as on `PaginatedResponse`. With `IncludeTotal: &false` (and in `ForEachNewsV2`) the API sends no total: `RecordCount` is then 0 and `HasRecordCount` is false.
 
+`MaxPublisherShare` limits each publisher's share page by page; with a share below 100, cursor paging works for any `OrderByFields`. Otherwise a cursor needs the default order or a single-field `OrderByFields`. `AsOf` can't be earlier than `2026-11-12T11:04:00Z`. Unknown `Symbols` or `ApiSource` values return a `400` naming them.
+
+`NewsV2.Publisher` carries `ID` (stable publisher key), `Name`, `URL` (website, empty when unknown) and `LogoUrl`.
+
 `NewsV2.PublishedAt` and `ContentUpdatedAt` are `*time.Time` and are nil when unknown. `Timestamp` and the `TimestampFrom` / `TimestampTo` filters are deprecated: use `PublishedAt` and `PublishedFrom` / `PublishedTo`.
 
 Typed constants exist for ticker relevance (`NewsTickerRelevance*`), event types (`NewsEventType*`) and sort fields (`NewsOrderBy*`). Values the SDK doesn't list yet can be passed as `laplace.NewsEventType("…")`; the API rejects unknown values with a `400` whose message is in `LaplaceHTTPError.Message.Message`.
@@ -382,7 +386,7 @@ Typed constants exist for ticker relevance (`NewsTickerRelevance*`), event types
 // Lookups
 eventTypes, err := client.GetNewsEventTypes(ctx, laplace.LocaleTr)
 categories, err := client.GetNewsCategories(ctx, laplace.LocaleTr) // IDs for CategoryIds
-lanes, err := client.GetNewsLanes(ctx, laplace.GetNewsLanesParams{Region: laplace.RegionTr})
+lanes, err := client.GetNewsLanes(ctx, laplace.GetNewsLanesParams{Region: laplace.RegionTr, Locale: laplace.LocaleTr}) // lane.ID, lane.Name (localized)
 
 // Live news with the same content filters
 stream, err := client.CreateNewsStream(ctx, laplace.StreamNewsParams{
