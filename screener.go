@@ -81,6 +81,15 @@ const (
 	ScreenerRatingE ScreenerRating = "E"
 )
 
+type ScreenerRSExclusionReason string
+
+const (
+	ScreenerRSExclusionReasonStalePrice           ScreenerRSExclusionReason = "stale_price"
+	ScreenerRSExclusionReasonInsufficientHistory  ScreenerRSExclusionReason = "insufficient_history"
+	ScreenerRSExclusionReasonMissingLookbackPrice ScreenerRSExclusionReason = "missing_lookback_price"
+	ScreenerRSExclusionReasonNonPositivePrice     ScreenerRSExclusionReason = "non_positive_price"
+)
+
 // ScreenerRange is an inclusive [Min, Max] filter; both bounds are optional. If
 // both are set, Min must be <= Max. Rows whose value is NULL in a column are
 // excluded by any range filter touching that column.
@@ -162,59 +171,60 @@ type ScreenerRequest struct {
 // value is absent; the integer ratings, letter grades and EPSAcceleration are
 // pointers because they are null when absent.
 type ScreenerItem struct {
-	Symbol            string          `json:"symbol"`
-	Price             *float64        `json:"price"`
-	DailyChange       *float64        `json:"dailyChange"`
-	MarketCap         *float64        `json:"marketCap"`
-	PERatio           *float64        `json:"peRatio"`
-	PBRatio           *float64        `json:"pbRatio"`
-	WeeklyReturn      *float64        `json:"weeklyReturn"`
-	MonthlyReturn     *float64        `json:"monthlyReturn"`
-	ThreeMonthReturn  *float64        `json:"threeMonthReturn"`
-	YearlyReturn      *float64        `json:"yearlyReturn"`
-	ThreeYearReturn   *float64        `json:"threeYearReturn"`
-	FiveYearReturn    *float64        `json:"fiveYearReturn"`
-	YTDReturn         *float64        `json:"ytdReturn"`
-	CompositeRating   *int            `json:"compositeRating"`
-	CompositeScore    *float64        `json:"compositeScore"`
-	RSRating          *int            `json:"rsRating"`
-	RSScore           *float64        `json:"rsScore"`
-	PerfQ1            *float64        `json:"perfQ1"`
-	PerfQ2            *float64        `json:"perfQ2"`
-	PerfQ3            *float64        `json:"perfQ3"`
-	PerfQ4            *float64        `json:"perfQ4"`
-	EPSRating         *int            `json:"epsRating"`
-	EPSScore          *float64        `json:"epsScore"`
-	EPSGrowthYoY      *float64        `json:"epsGrowthYoy"`
-	EPSGrowthQoQ      *float64        `json:"epsGrowthQoq"`
-	EPSTrailing4Q     *float64        `json:"epsTrailing4q"`
-	EPSAcceleration   *bool           `json:"epsAcceleration"`
-	ADRating          *ScreenerRating `json:"adRating"`
-	ADScore           *float64        `json:"adScore"`
-	UpVolumeRatio     *float64        `json:"upVolumeRatio"`
-	VolumeTrend       *float64        `json:"volumeTrend"`
-	SMRRating         *ScreenerRating `json:"smrRating"`
-	SMRScore          *float64        `json:"smrScore"`
-	SalesGrowth2Q     *float64        `json:"salesGrowth2q"`
-	GrossMargin       *float64        `json:"grossMargin"`
-	NetMargin         *float64        `json:"netMargin"`
-	ROE               *float64        `json:"roe"`
-	SMA20             *float64        `json:"sma20"`
-	SMA50             *float64        `json:"sma50"`
-	SMA150            *float64        `json:"sma150"`
-	SMA200            *float64        `json:"sma200"`
-	VolumeSMA50       *float64        `json:"volumeSma50"`
-	PriceVsSMA20      *float64        `json:"priceVsSma20"`
-	PriceVsSMA50      *float64        `json:"priceVsSma50"`
-	PriceVsSMA150     *float64        `json:"priceVsSma150"`
-	PriceVsSMA200     *float64        `json:"priceVsSma200"`
-	High52W           *float64        `json:"high52w"`
-	Low52W            *float64        `json:"low52w"`
-	OffHighPct        *float64        `json:"offHighPct"`
-	VolumeVsAvg50     *float64        `json:"volumeVsAvg50"`
-	PriceChangePct    *float64        `json:"priceChangePct"`
-	PriceChangeAmount *float64        `json:"priceChangeAmount"`
-	YTDChangePct      *float64        `json:"ytdChangePct"`
+	Symbol            string                     `json:"symbol"`
+	Price             *float64                   `json:"price"`
+	DailyChange       *float64                   `json:"dailyChange"`
+	MarketCap         *float64                   `json:"marketCap"`
+	PERatio           *float64                   `json:"peRatio"`
+	PBRatio           *float64                   `json:"pbRatio"`
+	WeeklyReturn      *float64                   `json:"weeklyReturn"`
+	MonthlyReturn     *float64                   `json:"monthlyReturn"`
+	ThreeMonthReturn  *float64                   `json:"threeMonthReturn"`
+	YearlyReturn      *float64                   `json:"yearlyReturn"`
+	ThreeYearReturn   *float64                   `json:"threeYearReturn"`
+	FiveYearReturn    *float64                   `json:"fiveYearReturn"`
+	YTDReturn         *float64                   `json:"ytdReturn"`
+	CompositeRating   *int                       `json:"compositeRating"`
+	CompositeScore    *float64                   `json:"compositeScore"`
+	RSRating          *int                       `json:"rsRating"`
+	RSScore           *float64                   `json:"rsScore"`
+	PerfQ1            *float64                   `json:"perfQ1"`
+	PerfQ2            *float64                   `json:"perfQ2"`
+	PerfQ3            *float64                   `json:"perfQ3"`
+	PerfQ4            *float64                   `json:"perfQ4"`
+	RSExclusionReason *ScreenerRSExclusionReason `json:"rsExclusionReason"`
+	EPSRating         *int                       `json:"epsRating"`
+	EPSScore          *float64                   `json:"epsScore"`
+	EPSGrowthYoY      *float64                   `json:"epsGrowthYoy"`
+	EPSGrowthQoQ      *float64                   `json:"epsGrowthQoq"`
+	EPSTrailing4Q     *float64                   `json:"epsTrailing4q"`
+	EPSAcceleration   *bool                      `json:"epsAcceleration"`
+	ADRating          *ScreenerRating            `json:"adRating"`
+	ADScore           *float64                   `json:"adScore"`
+	UpVolumeRatio     *float64                   `json:"upVolumeRatio"`
+	VolumeTrend       *float64                   `json:"volumeTrend"`
+	SMRRating         *ScreenerRating            `json:"smrRating"`
+	SMRScore          *float64                   `json:"smrScore"`
+	SalesGrowth2Q     *float64                   `json:"salesGrowth2q"`
+	GrossMargin       *float64                   `json:"grossMargin"`
+	NetMargin         *float64                   `json:"netMargin"`
+	ROE               *float64                   `json:"roe"`
+	SMA20             *float64                   `json:"sma20"`
+	SMA50             *float64                   `json:"sma50"`
+	SMA150            *float64                   `json:"sma150"`
+	SMA200            *float64                   `json:"sma200"`
+	VolumeSMA50       *float64                   `json:"volumeSma50"`
+	PriceVsSMA20      *float64                   `json:"priceVsSma20"`
+	PriceVsSMA50      *float64                   `json:"priceVsSma50"`
+	PriceVsSMA150     *float64                   `json:"priceVsSma150"`
+	PriceVsSMA200     *float64                   `json:"priceVsSma200"`
+	High52W           *float64                   `json:"high52w"`
+	Low52W            *float64                   `json:"low52w"`
+	OffHighPct        *float64                   `json:"offHighPct"`
+	VolumeVsAvg50     *float64                   `json:"volumeVsAvg50"`
+	PriceChangePct    *float64                   `json:"priceChangePct"`
+	PriceChangeAmount *float64                   `json:"priceChangeAmount"`
+	YTDChangePct      *float64                   `json:"ytdChangePct"`
 }
 
 type ScreenerResponse struct {

@@ -165,6 +165,7 @@ pricesWithStatus, err := client.GetHistoricalFundPricesV2(ctx, "fund-symbol", la
 ```go
 // Get financial ratios
 ratios, err := client.GetHistoricalRatios(ctx, "AAPL", []laplace.HistoricalRatiosKey{laplace.HistoricalRatiosKeyPERatio}, laplace.RegionUs)
+ratioDescriptions, err := client.GetHistoricalRatiosDescriptionsV3(ctx, laplace.LocaleTr, laplace.RegionTr)
 
 // Get financial ratio comparisons
 comparisons, err := client.GetFinancialRatioComparison(ctx, "AAPL", laplace.RegionUs, laplace.PeerTypeSector)
