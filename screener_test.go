@@ -124,3 +124,17 @@ func (s *ScreenerTestSuite) TestScreenerRatingAndTechnicalFilters() {
 		}
 	}
 }
+
+func TestScreenerDecodesRSExclusionReason(t *testing.T) {
+	c := newMockClient(t, jsonHandler(`{"items":[{"symbol":"AAA","rsExclusionReason":"stale_price"},{"symbol":"BBB","rsExclusionReason":null}],"recordCount":2}`))
+	resp, err := c.Screener(context.Background(), RegionTr, ScreenerRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := resp.Items[0].RSExclusionReason; got == nil || *got != ScreenerRSExclusionReasonStalePrice {
+		t.Errorf("RSExclusionReason = %v, want stale_price", got)
+	}
+	if got := resp.Items[1].RSExclusionReason; got != nil {
+		t.Errorf("RSExclusionReason = %v, want nil", *got)
+	}
+}

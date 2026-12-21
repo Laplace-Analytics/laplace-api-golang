@@ -2,6 +2,7 @@ package laplace
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -125,5 +126,56 @@ func TestGetHistoricalRatiosDecodesHasSector(t *testing.T) {
 	}
 	if ratios[1].HasSector != nil {
 		t.Errorf("HasSector = %v, want nil", *ratios[1].HasSector)
+	}
+}
+
+func TestGetHistoricalRatiosDecodesReportingFrequencyAndNote(t *testing.T) {
+	c := newMockClient(t, jsonHandler(`[{"slug":"pe-ratio","reportingFrequency":"quarterly","reportingNote":"Reported twice a year","items":[]},{"slug":"pe-ratio","items":[]}]`))
+	ratios, err := c.GetHistoricalRatios(context.Background(), "THYAO", []HistoricalRatiosKey{HistoricalRatiosKeyPERatio}, RegionTr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ratios[0].ReportingFrequency != "quarterly" || ratios[0].ReportingNote != "Reported twice a year" {
+		t.Errorf("ReportingFrequency, ReportingNote = %q, %q", ratios[0].ReportingFrequency, ratios[0].ReportingNote)
+	}
+	if ratios[1].ReportingFrequency != "" || ratios[1].ReportingNote != "" {
+		t.Errorf("ReportingFrequency, ReportingNote = %q, %q, want empty", ratios[1].ReportingFrequency, ratios[1].ReportingNote)
+	}
+}
+
+func TestGetHistoricalFinancialSheetsDecodesIsConsolidated(t *testing.T) {
+	c := newMockClient(t, jsonHandler(`{"sheets":[{"period":"2024/12","isConsolidated":true,"items":[]},{"period":"2024/09","isConsolidated":false,"items":[]},{"period":"2024/06","items":[]}]}`))
+	resp, err := c.GetHistoricalFinancialSheets(context.Background(), "THYAO", FinancialSheetDate{Year: 2024, Month: 1, Day: 1}, FinancialSheetDate{Year: 2024, Month: 12, Day: 31}, FinancialSheetBalanceSheet, FinancialSheetPeriodCumulative, CurrencyTRY, RegionTr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheets := resp.Sheets
+	if sheets[0].IsConsolidated == nil || !*sheets[0].IsConsolidated {
+		t.Errorf("IsConsolidated = %v, want true", sheets[0].IsConsolidated)
+	}
+	if sheets[1].IsConsolidated == nil || *sheets[1].IsConsolidated {
+		t.Errorf("IsConsolidated = %v, want false", sheets[1].IsConsolidated)
+	}
+	if sheets[2].IsConsolidated != nil {
+		t.Errorf("IsConsolidated = %v, want nil", *sheets[2].IsConsolidated)
+	}
+}
+
+func TestGetHistoricalRatiosDescriptionsV3RequestsV3AndDecodesSlugs(t *testing.T) {
+	c := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v3/stock/historical-ratios/descriptions" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		if got := r.URL.Query(); got.Get("locale") != "tr" || got.Get("region") != "tr" {
+			t.Errorf("query = %v", got)
+		}
+		jsonHandler(`[{"id":112,"format":"percentage","currency":"TRY","slug_tr":"brut_kar_marji","slug_en":"gross-margin","createdAt":"2024-01-01T00:00:00Z","updatedAt":"2024-01-01T00:00:00Z","name":"Brüt Kâr Marjı","description":"d","locale":"tr","isRealtime":false}]`)(w, r)
+	})
+	descriptions, err := c.GetHistoricalRatiosDescriptionsV3(context.Background(), LocaleTr, RegionTr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(descriptions) != 1 || descriptions[0].SlugTR != "brut_kar_marji" || descriptions[0].SlugEN != "gross-margin" {
+		t.Errorf("descriptions = %+v", descriptions)
 	}
 }

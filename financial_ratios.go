@@ -52,16 +52,18 @@ func (c *Client) GetFinancialRatioComparison(ctx context.Context, symbol string,
 }
 
 type StockHistoricalRatios struct {
-	Items            []StockHistoricalRatiosData `json:"items"`
-	FinalValue       float64                     `json:"finalValue"`
-	ThreeYearGrowth  float64                     `json:"threeYearGrowth"`
-	YearGrowth       float64                     `json:"yearGrowth"`
-	FinalSectorValue float64                     `json:"finalSectorValue"`
-	HasSector        *bool                       `json:"hasSector,omitempty"`
-	Slug             string                      `json:"slug"`
-	Currency         string                      `json:"currency"`
-	Format           string                      `json:"format"`
-	Name             string                      `json:"name"`
+	Items              []StockHistoricalRatiosData `json:"items"`
+	FinalValue         float64                     `json:"finalValue"`
+	ThreeYearGrowth    float64                     `json:"threeYearGrowth"`
+	YearGrowth         float64                     `json:"yearGrowth"`
+	FinalSectorValue   float64                     `json:"finalSectorValue"`
+	HasSector          *bool                       `json:"hasSector,omitempty"`
+	ReportingFrequency string                      `json:"reportingFrequency,omitempty"`
+	ReportingNote      string                      `json:"reportingNote,omitempty"`
+	Slug               string                      `json:"slug"`
+	Currency           string                      `json:"currency"`
+	Format             string                      `json:"format"`
+	Name               string                      `json:"name"`
 }
 
 type StockHistoricalRatiosData struct {
@@ -229,12 +231,47 @@ func (c *Client) GetHistoricalRatiosDescriptions(ctx context.Context, locale Loc
 	return resp, nil
 }
 
+type StockHistoricalRatiosDescriptionV3 struct {
+	ID          int       `json:"id"`
+	Format      string    `json:"format"`
+	Currency    string    `json:"currency"`
+	SlugTR      string    `json:"slug_tr"`
+	SlugEN      string    `json:"slug_en"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Locale      string    `json:"locale"`
+	IsRealtime  bool      `json:"isRealtime"`
+}
+
+func (c *Client) GetHistoricalRatiosDescriptionsV3(ctx context.Context, locale Locale, region Region) ([]StockHistoricalRatiosDescriptionV3, error) {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/v3/stock/historical-ratios/descriptions", c.baseUrl), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	q := req.URL.Query()
+	q.Add("locale", string(locale))
+	q.Add("region", string(region))
+
+	req.URL.RawQuery = q.Encode()
+
+	resp, err := sendRequest[[]StockHistoricalRatiosDescriptionV3](ctx, c, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
+}
+
 type HistoricalFinancialSheets struct {
 	Sheets []HistoricalFinancialSheet `json:"sheets"`
 }
 type HistoricalFinancialSheet struct {
-	Period string      `json:"period"`
-	Items  []SheetItem `json:"items"`
+	Period         string      `json:"period"`
+	IsConsolidated *bool       `json:"isConsolidated,omitempty"`
+	Items          []SheetItem `json:"items"`
 }
 
 type SheetItem struct {
